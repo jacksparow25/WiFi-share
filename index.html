@@ -87,6 +87,14 @@ h1{font-size:24px;letter-spacing:-.5px}
     </div>
   </section>
 
+  <section class="card hidden" id="inCard">
+    <h2>You’re connected to WiFi share</h2>
+    <div class="row"><div><small>Internet</small><b id="inNet">Checking…</b></div></div>
+    <div class="row"><div><small>Response time</small><b id="inPing">–</b></div></div>
+    <div class="row"><div><small>Download speed</small><b id="inSpeed">–</b></div><button id="inTest">Test (2 MB)</button></div>
+    <button id="inFix" class="pri hidden">Fix it: show the steps</button>
+  </section>
+
   <section class="card hidden" id="info">
     <h2>Enter these on the inside phone</h2>
     <div id="qrBox" class="hidden"><canvas id="qr" role="img" aria-label="QR code to join this Wi-Fi"></canvas><div class="mut">Scan with the inside phone camera to join. Set the proxy once.</div></div>
@@ -295,6 +303,24 @@ function applyNew(){if(!P||state==='off')return;clearTimeout(applying);$('err').
     P.start({name:$('name').value,pass:get('pass',''),only24:$('only24').checked}).then(function(){poll();
       if(document.querySelector('dialog[open]'))return;
       $('noteTitle').textContent='Updated ✓';$('noteText').textContent='Sharing restarted. On the other phone, join again with the new details, and check the proxy is still Manual.';$('noteDlg').showModal()}).catch(fail)},1500)}).catch(fail)}
+var inFixing=false,inLast=0,inWas=false;
+function ask(url,opt){var c=new AbortController(),t=setTimeout(function(){c.abort()},opt.wait||8000);opt.signal=c.signal;opt.cache='no-store';
+  return fetch(url,opt).then(function(r){return opt.mode==='no-cors'?r:r.blob()}).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw e})}
+function inCheck(){var t=Date.now();inLast=t;
+  ask('https://www.google.com/generate_204',{mode:'no-cors'}).then(function(){$('inNet').textContent='Working ✓';$('inPing').textContent=(Date.now()-t)+' ms';$('inFix').classList.add('hidden');
+    if(!inWas){inWas=true;inFixing=false;addLog('Connected through WiFi share')}})
+  .catch(function(){inWas=false;$('inNet').textContent='Not working';$('inPing').textContent='–';$('inFix').classList.remove('hidden')})}
+function inside(s,on){var j=!on&&!!s.joined;$('inCard').classList.toggle('hidden',!j);
+  ['rxWifiBtn'].forEach(function(i){$(i).classList.toggle('hidden',!j)});
+  document.querySelectorAll('[data-copy^="rx"]').forEach(function(b){b.classList.toggle('hidden',!j)});
+  if(!j){inFixing=false;inWas=false;inLast=0;return}
+  $('hint').textContent='This phone is receiving. No need to tap Start.';
+  if(Date.now()-inLast>10000)inCheck()}
+$('inFix').onclick=function(){inFixing=true;rxN=2;rxShow();$('rxPane').classList.remove('hidden');$('rxPane').scrollIntoView({behavior:'smooth'})};
+$('inTest').onclick=function(){var b=this,t=Date.now();b.disabled=true;$('inSpeed').textContent='Testing…';
+  ask('https://speed.cloudflare.com/__down?bytes=2000000',{wait:30000}).then(function(bl){var v=bl.size/((Date.now()-t)/1000);
+    $('inSpeed').textContent=v>=1048576?(v/1048576).toFixed(1)+' MB/s':Math.round(v/1024)+' KB/s'})
+  .catch(function(){$('inSpeed').textContent='Test failed'}).then(function(){b.disabled=false})};
 function altOpen(){if($('altDlg').open)$('altDlg').close();rxN=Number($('sDev').textContent)>0?2:0;rxShow();$('rxPane').scrollIntoView({behavior:'smooth'})}
 $('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
   var no=function(e){$('sendMsg').textContent=(e&&e.message)||'Install the new APK first.'};
@@ -368,7 +394,8 @@ function show(s){
   var sec=onAt?Math.floor((Date.now()-onAt)/1000):0,mm=Math.floor(sec/60)%60;
   $('sTime').textContent=(sec>=3600?Math.floor(sec/3600)+':'+(mm<10?'0':''):'')+mm+':'+('0'+sec%60).slice(-2);
   watch(s,on);
-  $('rxPane').classList.toggle('hidden',!on);if(on)rxShow();
+  inside(s,on);
+  var guide=on||inFixing;$('rxPane').classList.toggle('hidden',!guide);if(guide)rxShow();
   $('sWifi').textContent=s.wifi?'Yes':'No';$('sDev').textContent=s.clients||0;
   var mb=(s.bytes||0)/1048576;$('sData').textContent=mb>=1024?(mb/1024).toFixed(2)+' GB':mb.toFixed(1)+' MB';
   if(s.error)$('err').textContent=s.error;
@@ -468,7 +495,8 @@ poll();setInterval(poll,2000);
 <!--AIBOX-NOTE next | done: more pop-ups, log in Settings, no-internet notification | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: Ship wording removed, new look, session timer | pending: file transfer, Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: name or password change restarts sharing so all places match | pending: file transfer, Bluetooth transfer -->
-<!--AIBOX-TEST open the app, see the version under WiFi share -->
-<!--AIBOX-TEST compare with Settings, see the same number -->
-<!--AIBOX-TEST build a newer version and install, see the number change -->
 <!--AIBOX-NOTE next | done: version shown under the heading | pending: file transfer, Bluetooth transfer -->
+<!--AIBOX-TEST on the inside phone open the app after joining, see You are connected -->
+<!--AIBOX-TEST tap Test, see the download speed -->
+<!--AIBOX-TEST remove the proxy, see Not working and Fix it -->
+<!--AIBOX-NOTE next | done: inside phone screen with status and speed test | pending: file transfer, Bluetooth transfer -->

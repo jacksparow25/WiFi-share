@@ -36,6 +36,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -116,6 +119,7 @@ public class WifiSharePlugin extends Plugin {
         o.put("clients", ShareService.clients);
         o.put("bytes", ShareService.bytes.get());
         o.put("wifi", wifi);
+        o.put("joined", joined());
         o.put("host", ShareService.HOST);
         o.put("port", ShareService.HTTP_PORT);
         o.put("socks", ShareService.SOCKS_PORT);
@@ -125,6 +129,19 @@ public class WifiSharePlugin extends Plugin {
             o.put("apk", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName);
         } catch (JSONException | android.content.pm.PackageManager.NameNotFoundException ignored) { }
         call.resolve(o);
+    }
+
+    /** True when this phone has joined another phone's WiFi share. */
+    private boolean joined() {
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                for (InetAddress a : Collections.list(ni.getInetAddresses())) {
+                    String ip = a.getHostAddress();
+                    if (ip.startsWith(ShareService.SUBNET) && !ip.equals(ShareService.HOST)) return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     @PluginMethod
