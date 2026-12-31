@@ -47,6 +47,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}dialog[open]{animation:pop .2s ease-
 @keyframes pop{from{opacity:0;transform:translateY(12px)}}
 dialog button{width:100%;margin-top:8px}
 #rxPane .card>button,#altBtn{width:100%;margin-top:10px}
+#rxPic{background:var(--bg);border:2px solid var(--line);border-radius:24px;padding:12px;margin:12px 0;font-size:14px}
+#rxPic div{display:flex;justify-content:space-between;gap:8px;background:var(--card);border:2px solid transparent;border-radius:var(--r);padding:8px 10px;margin-top:6px;transition:border-color .2s}
+#rxPic div.on{border-color:var(--acc);font-weight:700}#rxPic div.head{background:none;font-weight:700}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rxStep button{margin-top:8px}
 .hidden{display:none !important}
 </style>
 </head>
@@ -74,10 +79,11 @@ dialog button{width:100%;margin-top:8px}
   <section class="card hidden" id="info">
     <h2>Enter these on the inside phone</h2>
     <div id="qrBox" class="hidden"><canvas id="qr" role="img" aria-label="QR code to join this Wi-Fi"></canvas><div class="mut">Scan with the inside phone camera to join. Set the proxy once.</div></div>
-    <div class="row"><div><small>Wi-Fi name</small><b id="vSsid"></b></div><button data-copy="vSsid">Copy</button></div>
-    <div class="row"><div><small>Password</small><b id="vPass"></b></div><button data-copy="vPass">Copy</button></div>
-    <div class="row"><div><small>Proxy host name</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
-    <div class="row"><div><small>Proxy port</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
+    <div class="row"><div><small>1. Wi-Fi name</small><b id="vSsid"></b></div><button data-copy="vSsid">Copy</button></div>
+    <div class="row"><div><small>2. Password</small><b id="vPass"></b></div><button data-copy="vPass">Copy</button></div>
+    <div class="row"><div><small>3. Proxy</small><b>Manual</b></div></div>
+    <div class="row"><div><small>4. Host Name</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
+    <div class="row"><div><small>5. Port, then Save</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
     <div class="mut">SOCKS5 apps: same host, port 1080.</div>
     <button id="altBtn">Not working? Try another way</button>
   </section>
@@ -108,22 +114,23 @@ dialog button{width:100%;margin-top:8px}
 
   <div id="rxPane" class="hidden">
     <section class="card">
-      <h2>1. Join the Wi-Fi</h2>
-      <div class="mut">Use the Wi-Fi name and password shown on the sharing phone.</div>
-      <button id="rxWifiBtn">Open Wi-Fi settings</button>
-      <div class="err" id="rxWifiMsg" role="alert"></div>
-    </section>
-    <section class="card">
-      <h2>2. Set the proxy</h2>
-      <div class="mut">Open that Wi-Fi's settings, set Proxy to Manual, paste these, then Save.</div>
-      <div class="row"><div><small>Proxy host name</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div>
-      <div class="row"><div><small>Proxy port</small><b id="rxPort">8282</b></div><button data-copy="rxPort">Copy</button></div>
-    </section>
-    <section class="card">
-      <h2>3. Check</h2>
-      <div class="mut">Turn mobile data off first.</div>
-      <button id="rxCheckBtn" class="pri">Check internet</button>
-      <div id="rxMsg" class="mut" aria-live="polite"></div>
+      <h2 id="rxTitle" aria-live="polite"></h2>
+      <div id="rxPic" aria-hidden="true"></div>
+      <div class="rxStep">
+        <div>Tap <b>Open Wi-Fi settings</b>, then tap <b>DIRECT-…</b> (the name on the sharing phone). Already joined? Tap the arrow or gear beside it.</div>
+        <button id="rxWifiBtn" class="pri">Open Wi-Fi settings</button>
+        <div class="err" id="rxWifiMsg" role="alert"></div>
+      </div>
+      <div class="rxStep hidden">Type the <b>Password</b> shown on the sharing phone.</div>
+      <div class="rxStep hidden">Tap <b>Proxy</b> and change None to <b>Manual</b>. Not there? Open Advanced or View more.</div>
+      <div class="rxStep hidden">Enter this in <b>Host Name</b>. The grey text there is only a sample.
+        <div class="row"><div><small>Host name</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div></div>
+      <div class="rxStep hidden">Enter this in <b>Port</b>.
+        <div class="row"><div><small>Port</small><b id="rxPort">8282</b></div><button data-copy="rxPort">Copy</button></div></div>
+      <div class="rxStep hidden">Tap <b>Save</b>. If it says No internet, choose <b>Keep connection</b>. Turn mobile data off, then check.
+        <button id="rxCheckBtn" class="pri">Check internet</button>
+        <div id="rxMsg" class="mut" aria-live="polite"></div></div>
+      <div class="nav"><button id="rxBack">Back</button><button id="rxNext">Next</button></div>
     </section>
   </div>
 </main>
@@ -181,7 +188,7 @@ dialog button{width:100%;margin-top:8px}
   <ol>
     <li>Tap <b>Send app</b>, choose Quick Share or Bluetooth, then install it on that phone.</li>
     <li>Open it and tap <b>Receive</b>.</li>
-    <li>Follow the 3 steps.</li>
+    <li>Follow the picture steps.</li>
   </ol>
   <button id="sendApkBtn" class="pri">Send app</button>
   <div class="err" id="sendMsg" role="alert"></div>
@@ -231,9 +238,19 @@ $('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
   if(!P){no({message:'Works only in the installed app.'});return}P.shareApk().catch(no)};
 $('altBtn').onclick=altOpen;$('altYes').onclick=altOpen;
 $('altNo').onclick=function(){$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
+var rxN=0;
+var RXT=['Join the Wi-Fi','Enter the password','Set Proxy to Manual','Enter the Host Name','Enter the Port','Save and check'];
+var RXR=[['Wi-Fi',''],['DIRECT-SS-ShipShare','›']],RXF=[['Cancel    Connect','Save'],['Password','••••••••'],['Proxy','Manual ⇕'],['Host Name','192.168.49.1'],['Port','8282'],['IP settings','DHCP (leave)']];
+var RXH=[1,1,2,3,4,0];
+function rxShow(){var box=$('rxPic');box.textContent='';
+  (rxN?RXF:RXR).forEach(function(r,i){var d=el('div');d.appendChild(el('span',r[0]));d.appendChild(el('span',rxN===2&&i>2&&i<5?'':r[1]));d.className=(i===RXH[rxN]?'on':i===0?'head':'');box.appendChild(d)});
+  document.querySelectorAll('.rxStep').forEach(function(s,i){s.classList.toggle('hidden',i!==rxN)});
+  $('rxTitle').textContent='Step '+(rxN+1)+' of 6: '+RXT[rxN];$('rxBack').disabled=!rxN;$('rxNext').disabled=rxN===5}
+$('rxBack').onclick=function(){if(rxN){rxN--;rxShow()}};$('rxNext').onclick=function(){if(rxN<5){rxN++;rxShow()}};
 $('rxWifiBtn').onclick=function(){$('rxWifiMsg').textContent='';
   var no=function(){$('rxWifiMsg').textContent='Open phone Settings, then Wi-Fi.'};
   if(!P){no();return}P.wifiSettings().catch(no)};
+rxShow();
 $('rxCheckBtn').onclick=function(){var b=this,c=new AbortController(),t=setTimeout(function(){c.abort()},8000);b.disabled=true;$('rxMsg').textContent='Checking…';
   fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:c.signal})
     .then(function(){$('rxMsg').textContent='Connected ✓'})
@@ -359,8 +376,9 @@ poll();setInterval(poll,2000);
 })();</script>
 </body>
 </html>
-<!--AIBOX-TEST tap Try another way, see Send app -->
-<!--AIBOX-TEST tap Send app, see Quick Share and Bluetooth -->
-<!--AIBOX-TEST install on the other phone, open it and tap Receive -->
 <!--AIBOX-NOTE next | done: QR hidden, Share and Receive screens, try another way pop-up, manual setup moved to Settings | pending: send app button, Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: Send app button added | pending: Bluetooth transfer -->
+<!--AIBOX-TEST tap Receive, see Step 1 of 6 with a picture -->
+<!--AIBOX-TEST tap Next, see Proxy Manual highlighted -->
+<!--AIBOX-TEST start sharing, see the list numbered 1 to 5 -->
+<!--AIBOX-NOTE next | done: picture steps on Receive, numbered sharing list | pending: Bluetooth transfer -->
