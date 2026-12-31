@@ -179,11 +179,13 @@ dialog button{width:100%;margin-top:8px}
 <dialog id="altHelp" aria-labelledby="altHelpTitle">
   <h2 id="altHelpTitle">Install this app on the other phone</h2>
   <ol>
-    <li>Send the WiFi share APK to that phone (Quick Share or Bluetooth) and install it.</li>
+    <li>Tap <b>Send app</b>, choose Quick Share or Bluetooth, then install it on that phone.</li>
     <li>Open it and tap <b>Receive</b>.</li>
     <li>Follow the 3 steps.</li>
   </ol>
-  <button id="altDone" class="pri">Done</button>
+  <button id="sendApkBtn" class="pri">Send app</button>
+  <div class="err" id="sendMsg" role="alert"></div>
+  <button id="altDone">Done</button>
 </dialog>
 
 <script>
@@ -224,6 +226,9 @@ function altWatch(s,on){
   if(!altSince)altSince=Date.now();
   if(!altAsked&&Date.now()-altSince>=Number($('altSec').value)*1000&&!document.querySelector('dialog[open]')){altAsked=true;$('altDlg').showModal()}}
 function altOpen(){if($('altDlg').open)$('altDlg').close();$('altHelp').showModal()}
+$('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
+  var no=function(e){$('sendMsg').textContent=(e&&e.message)||'Install the new APK first.'};
+  if(!P){no({message:'Works only in the installed app.'});return}P.shareApk().catch(no)};
 $('altBtn').onclick=altOpen;$('altYes').onclick=altOpen;
 $('altNo').onclick=function(){$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
 $('rxWifiBtn').onclick=function(){$('rxWifiMsg').textContent='';
@@ -354,7 +359,8 @@ poll();setInterval(poll,2000);
 })();</script>
 </body>
 </html>
-<!--AIBOX-TEST tap Start, see no QR code -->
-<!--AIBOX-TEST tap Receive, see 3 steps and Open Wi-Fi settings works -->
-<!--AIBOX-TEST join a second phone without proxy, after 30 seconds see Try another way -->
+<!--AIBOX-TEST tap Try another way, see Send app -->
+<!--AIBOX-TEST tap Send app, see Quick Share and Bluetooth -->
+<!--AIBOX-TEST install on the other phone, open it and tap Receive -->
 <!--AIBOX-NOTE next | done: QR hidden, Share and Receive screens, try another way pop-up, manual setup moved to Settings | pending: send app button, Bluetooth transfer -->
+<!--AIBOX-NOTE next | done: Send app button added | pending: Bluetooth transfer -->

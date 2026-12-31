@@ -1,17 +1,20 @@
 package com.app.shipshare;
 
 import android.Manifest;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.provider.Settings;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -28,6 +31,11 @@ import com.google.zxing.qrcode.QRCodeWriter;
 
 import org.json.JSONException;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -167,6 +175,33 @@ public class WifiSharePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("QR failed: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void shareApk(PluginCall call) {
+        new Thread(() -> {
+            try {
+                Context c = getContext();
+                File f = new File(c.getCacheDir(), "WiFi-share.apk");
+                try (InputStream in = new FileInputStream(c.getApplicationInfo().sourceDir);
+                     OutputStream out = new FileOutputStream(f)) {
+                    byte[] buf = new byte[32768];
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                }
+                Uri u = FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", f);
+                Intent send = new Intent(Intent.ACTION_SEND)
+                        .setType("application/vnd.android.package-archive")
+                        .putExtra(Intent.EXTRA_STREAM, u)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("WiFi share", u));
+                getActivity().startActivity(Intent.createChooser(send, "Send app")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Could not send: " + e.getMessage());
+            }
+        }).start();
     }
 
     @PluginMethod
