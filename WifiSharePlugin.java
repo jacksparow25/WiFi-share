@@ -170,6 +170,16 @@ public class WifiSharePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void wifiSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Open Settings > Wi-Fi.");
+        }
+    }
+
+    @PluginMethod
     public void battery(PluginCall call) {
         try {
             getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));

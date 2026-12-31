@@ -41,6 +41,12 @@ label{font-size:14px;color:var(--mut)}
 #qrBox{text-align:center;margin-bottom:12px}#qr{width:220px;max-width:100%;border-radius:var(--r);image-rendering:pixelated}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
 .row button{flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+dialog{width:calc(100% - 32px);max-width:420px;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:var(--r);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.55)}dialog[open]{animation:pop .2s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}}
+dialog button{width:100%;margin-top:8px}
+#rxPane .card>button,#altBtn{width:100%;margin-top:10px}
 .hidden{display:none !important}
 </style>
 </head>
@@ -48,6 +54,11 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
 <header><h1>WiFi share</h1><button id="settingsBtn">Settings</button></header>
 
 <main id="homeScreen">
+  <div class="seg">
+    <button id="modeShare" class="pri" aria-pressed="true">Share</button>
+    <button id="modeRx" aria-pressed="false">Receive</button>
+  </div>
+  <div id="sharePane">
   <section class="card hero">
     <button id="power" aria-label="Start or stop sharing">Start</button>
     <div id="state" aria-live="polite">Off</div>
@@ -68,6 +79,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
     <div class="row"><div><small>Proxy host name</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
     <div class="row"><div><small>Proxy port</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
     <div class="mut">SOCKS5 apps: same host, port 1080.</div>
+    <button id="altBtn">Not working? Try another way</button>
   </section>
 
   <section class="card">
@@ -86,23 +98,34 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
   </details>
 
   <details class="card">
-    <summary>Inside phone setup (once)</summary>
-    <ol>
-      <li>Wi-Fi: join the name shown above.</li>
-      <li>Tap the gear beside it, then <b>View more</b>.</li>
-      <li>Proxy: <b>Manual</b>. Enter host and port. Save.</li>
-      <li>"No internet" warning: choose <b>Keep connection</b>.</li>
-    </ol>
-    <p class="mut">Browser and many apps work. Apps that ignore the proxy (often WhatsApp and calls) will not.</p>
-  </details>
-
-  <details class="card">
     <summary>Hotspot name and password</summary>
     <label for="name">Name (letters and numbers)</label><input id="name" maxlength="20" autocomplete="off">
     <label for="pass">Password (8 or more)</label><input id="pass" maxlength="63" autocomplete="off">
     <label class="check"><input type="checkbox" id="only24"> 2.4 GHz (longer range)</label>
     <p class="mut">Changes apply at next start. Android 9 and older choose their own name and password.</p>
   </details>
+  </div>
+
+  <div id="rxPane" class="hidden">
+    <section class="card">
+      <h2>1. Join the Wi-Fi</h2>
+      <div class="mut">Use the Wi-Fi name and password shown on the sharing phone.</div>
+      <button id="rxWifiBtn">Open Wi-Fi settings</button>
+      <div class="err" id="rxWifiMsg" role="alert"></div>
+    </section>
+    <section class="card">
+      <h2>2. Set the proxy</h2>
+      <div class="mut">Open that Wi-Fi's settings, set Proxy to Manual, paste these, then Save.</div>
+      <div class="row"><div><small>Proxy host name</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div>
+      <div class="row"><div><small>Proxy port</small><b id="rxPort">8282</b></div><button data-copy="rxPort">Copy</button></div>
+    </section>
+    <section class="card">
+      <h2>3. Check</h2>
+      <div class="mut">Turn mobile data off first.</div>
+      <button id="rxCheckBtn" class="pri">Check internet</button>
+      <div id="rxMsg" class="mut" aria-live="polite"></div>
+    </section>
+  </div>
 </main>
 
 <main id="settingsScreen" class="hidden">
@@ -115,6 +138,22 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
     <h2>Keep running with screen off</h2>
     <button id="battBtn">Battery settings</button>
     <p class="mut">Set WiFi share to Unrestricted / Not optimised.</p>
+  </section>
+  <details class="card">
+    <summary>Inside phone setup (once)</summary>
+    <ol>
+      <li>Wi-Fi: join the name shown above.</li>
+      <li>Tap the gear beside it, then <b>View more</b>.</li>
+      <li>Proxy: <b>Manual</b>. Enter host and port. Save.</li>
+      <li>"No internet" warning: choose <b>Keep connection</b>.</li>
+    </ol>
+    <p class="mut">Browser and many apps work. Apps that ignore the proxy (often WhatsApp and calls) will not.</p>
+  </details>
+  <section class="card">
+    <h2>Try another way</h2>
+    <label class="check"><input type="checkbox" id="altOn"> Ask when a phone gets no internet</label>
+    <label for="altSec">Wait before asking</label>
+    <select id="altSec"><option value="30">30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option></select>
   </section>
   <section class="card" id="updCard">
     <h2>App updates</h2>
@@ -130,6 +169,22 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
   </section>
   <footer>Created by sivasarathi</footer>
 </main>
+
+<dialog id="altDlg" aria-labelledby="altTitle">
+  <h2 id="altTitle">Try another way?</h2>
+  <div class="mut">A phone joined but is not using the internet.</div>
+  <button id="altYes" class="pri">Try another way</button>
+  <button id="altNo">Not now</button>
+</dialog>
+<dialog id="altHelp" aria-labelledby="altHelpTitle">
+  <h2 id="altHelpTitle">Install this app on the other phone</h2>
+  <ol>
+    <li>Send the WiFi share APK to that phone (Quick Share or Bluetooth) and install it.</li>
+    <li>Open it and tap <b>Receive</b>.</li>
+    <li>Follow the 3 steps.</li>
+  </ol>
+  <button id="altDone" class="pri">Done</button>
+</dialog>
 
 <script>
 (function(){
@@ -157,6 +212,28 @@ $('settingsBackBtn').onclick=function(){screen(false);$('settingsBtn').focus()};
 window.appGoSettings=function(){screen(true)};
 
 var state='off';
+function mode(rx){$('rxPane').classList.toggle('hidden',!rx);$('sharePane').classList.toggle('hidden',rx);
+  [['modeShare',!rx],['modeRx',rx]].forEach(function(m){$(m[0]).classList.toggle('pri',m[1]);$(m[0]).setAttribute('aria-pressed',String(m[1]))});set('mode',rx?'rx':'share')}
+$('modeShare').onclick=function(){mode(false)};$('modeRx').onclick=function(){mode(true)};mode(get('mode','share')==='rx');
+var altSince=0,altAsked=false;
+$('altOn').checked=get('altOn','1')==='1';$('altSec').value=get('altSec','30');
+$('altOn').onchange=function(){set('altOn',this.checked?'1':'0');altSince=0};$('altSec').onchange=function(){set('altSec',this.value)};
+function altWatch(s,on){
+  if(!on){altSince=0;altAsked=false;return}
+  if(!$('altOn').checked||!(s.clients>((s.guard||{}).list||[]).length)){altSince=0;return}
+  if(!altSince)altSince=Date.now();
+  if(!altAsked&&Date.now()-altSince>=Number($('altSec').value)*1000&&!document.querySelector('dialog[open]')){altAsked=true;$('altDlg').showModal()}}
+function altOpen(){if($('altDlg').open)$('altDlg').close();$('altHelp').showModal()}
+$('altBtn').onclick=altOpen;$('altYes').onclick=altOpen;
+$('altNo').onclick=function(){$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
+$('rxWifiBtn').onclick=function(){$('rxWifiMsg').textContent='';
+  var no=function(){$('rxWifiMsg').textContent='Open phone Settings, then Wi-Fi.'};
+  if(!P){no();return}P.wifiSettings().catch(no)};
+$('rxCheckBtn').onclick=function(){var b=this,c=new AbortController(),t=setTimeout(function(){c.abort()},8000);b.disabled=true;$('rxMsg').textContent='Checking…';
+  fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:c.signal})
+    .then(function(){$('rxMsg').textContent='Connected ✓'})
+    .catch(function(){$('rxMsg').textContent='No internet. Check the proxy host and port, then Save and try again.'})
+    .then(function(){clearTimeout(t);b.disabled=false})};
 var qrText='';
 function qr(s){var e=function(v){return String(v).replace(/([\\;,:"])/g,'\\$1')},t='WIFI:T:WPA;S:'+e(s.ssid)+';P:'+e(s.pass)+';;';if(t===qrText)return;qrText=t;
   P.qr({text:t}).then(function(r){var c=$('qr'),k=8,n=r.size;c.width=c.height=n*k;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*k,n*k);x.fillStyle='#000';for(var i=0;i<n*n;i++)if(r.bits[i]==='1')x.fillRect(i%n*k,Math.floor(i/n)*k,k,k);$('qrBox').classList.remove('hidden')}).catch(function(){qrText=''})}
@@ -188,7 +265,8 @@ function show(s){
   var wait=((s.guard||{}).list||[]).filter(function(d){return d.state==='waiting'}).length;
   $('hint').textContent=wait?wait+' device(s) waiting for you to allow.':on&&!s.wifi?'Ship Wi-Fi is not connected. This phone may use mobile data.':'Use this on the outside phone.';
   $('info').classList.toggle('hidden',!on);
-  if(on){$('vSsid').textContent=s.ssid;$('vPass').textContent=s.pass;$('vHost').textContent=s.host;$('vPort').textContent=s.port;qr(s)}
+  if(on){$('vSsid').textContent=s.ssid;$('vPass').textContent=s.pass;$('vHost').textContent=s.host;$('vPort').textContent=s.port}
+  altWatch(s,on);
   $('sWifi').textContent=s.wifi?'Yes':'No';$('sDev').textContent=s.clients||0;
   var mb=(s.bytes||0)/1048576;$('sData').textContent=mb>=1024?(mb/1024).toFixed(2)+' GB':mb.toFixed(1)+' MB';
   if(s.error)$('err').textContent=s.error;
@@ -276,3 +354,7 @@ poll();setInterval(poll,2000);
 })();</script>
 </body>
 </html>
+<!--AIBOX-TEST tap Start, see no QR code -->
+<!--AIBOX-TEST tap Receive, see 3 steps and Open Wi-Fi settings works -->
+<!--AIBOX-TEST join a second phone without proxy, after 30 seconds see Try another way -->
+<!--AIBOX-NOTE next | done: QR hidden, Share and Receive screens, try another way pop-up, manual setup moved to Settings | pending: send app button, Bluetooth transfer -->
