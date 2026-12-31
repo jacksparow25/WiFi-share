@@ -141,7 +141,7 @@ h1{font-size:24px;letter-spacing:-.5px}
     <label for="name">Name (letters and numbers)</label><input id="name" maxlength="20" autocomplete="off">
     <label for="pass">Password (8 or more)</label><input id="pass" maxlength="63" autocomplete="off">
     <label class="check"><input type="checkbox" id="only24"> 2.4 GHz (longer range)</label>
-    <p class="mut">Changes apply at next start. Android 9 and older choose their own name and password.</p>
+    <p class="mut">Changing the name or password restarts sharing, so phones must join again. Android 9 and older choose their own name and password.</p>
   </details>
   </div>
 
@@ -240,8 +240,8 @@ if(mq.addEventListener)mq.addEventListener('change',theme);theme();
 if(!get('pass',''))set('pass',String(Math.floor(10000000+Math.random()*90000000)));
 if(get('name','')==='ShipShare')set('name','WiFiShare');
 $('name').value=get('name','WiFiShare');$('pass').value=get('pass','');$('only24').checked=get('only24','1')==='1';
-$('name').onchange=function(){this.value=this.value.replace(/[^A-Za-z0-9]/g,'')||'WiFiShare';set('name',this.value)};
-$('pass').onchange=function(){if(!/^[\x21-\x7e]{8,63}$/.test(this.value)){this.value=get('pass','');$('err').textContent='Password needs 8 or more characters, no spaces.';return}set('pass',this.value)};
+$('name').onchange=function(){this.value=this.value.replace(/[^A-Za-z0-9]/g,'')||'WiFiShare';if(this.value!==get('name','WiFiShare')){set('name',this.value);applyNew()}};
+$('pass').onchange=function(){if(!/^[\x21-\x7e]{8,63}$/.test(this.value)){this.value=get('pass','');$('err').textContent='Password needs 8 or more characters, no spaces.';return}if(this.value!==get('pass','')){set('pass',this.value);applyNew()}};
 $('only24').onchange=function(){set('only24',this.checked?'1':'0')};
 
 function screen(s){$('settingsScreen').classList.toggle('hidden',!s);$('homeScreen').classList.toggle('hidden',s);$('settingsBtn').classList.toggle('hidden',s);window.scrollTo(0,0)}
@@ -287,6 +287,13 @@ function watch(s,on){var list=(s.guard||{}).list||[],has=function(x){return list
   if(has('waiting'))note('wait','A phone is waiting','Tap Allow under Connected devices.');
   if(has('limit'))note('limit','Data limit reached','Raise the limit in Security and limits.');
   was={on:on,n:n,wifi:s.wifi,error:s.error}}
+var applying=null;
+function applyNew(){if(!P||state==='off')return;clearTimeout(applying);$('err').textContent='';
+  $('hint').textContent='Applying the new name or password…';
+  P.stop().then(function(){applying=setTimeout(function(){
+    P.start({name:$('name').value,pass:get('pass',''),only24:$('only24').checked}).then(function(){poll();
+      if(document.querySelector('dialog[open]'))return;
+      $('noteTitle').textContent='Updated ✓';$('noteText').textContent='Sharing restarted. On the other phone, join again with the new details, and check the proxy is still Manual.';$('noteDlg').showModal()}).catch(fail)},1500)}).catch(fail)}
 function altOpen(){if($('altDlg').open)$('altDlg').close();rxN=Number($('sDev').textContent)>0?2:0;rxShow();$('rxPane').scrollIntoView({behavior:'smooth'})}
 $('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
   var no=function(e){$('sendMsg').textContent=(e&&e.message)||'Install the new APK first.'};
@@ -458,7 +465,8 @@ poll();setInterval(poll,2000);
 <!--AIBOX-NOTE next | done: pop-up wait is now 5 seconds | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: connected pop-up and live speed | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: more pop-ups, log in Settings, no-internet notification | pending: Bluetooth transfer -->
-<!--AIBOX-TEST open the app, see no word Ship -->
-<!--AIBOX-TEST tap Start, see the pulsing button and Time on counting -->
-<!--AIBOX-TEST on the other phone join DIRECT-SS-WiFiShare and set the proxy -->
 <!--AIBOX-NOTE next | done: Ship wording removed, new look, session timer | pending: file transfer, Bluetooth transfer -->
+<!--AIBOX-TEST while sharing, change the password and tap outside the box, see Updated -->
+<!--AIBOX-TEST look at the list, QR and picture steps, see the new password -->
+<!--AIBOX-TEST scan the new QR on the other phone, see it join -->
+<!--AIBOX-NOTE next | done: name or password change restarts sharing so all places match | pending: file transfer, Bluetooth transfer -->
