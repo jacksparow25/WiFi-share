@@ -148,6 +148,7 @@ public class ShareService extends Service {
                     pass = g.getPassphrase();
                     clients = g.getClientList().size();
                     state = "on";
+                    help(clients > Guard.working());
                 } else if (++misses > 5) {
                     fail("Hotspot was closed by the phone. Start again.");
                 }
@@ -156,6 +157,33 @@ public class ShareService extends Service {
             fail("Permission lost: " + e.getMessage());
         }
         handler.postDelayed(this::poll, 3000);
+    }
+
+    private int stuck = 0;
+
+    /** Notification 2: a phone joined but is not using the proxy. */
+    private void help(boolean noNet) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (!noNet) {
+            stuck = 0;
+            nm.cancel(2);
+            return;
+        }
+        if (++stuck != 3) return;
+        if (Build.VERSION.SDK_INT >= 26)
+            nm.createNotificationChannel(new NotificationChannel("help", "Connection help", NotificationManager.IMPORTANCE_DEFAULT));
+        int f = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), f);
+        String text = "On that phone, open the Wi-Fi settings. Set Proxy to Manual, IP address " + HOST
+                + ", port " + HTTP_PORT + ", then Save.";
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "help") : new Notification.Builder(this);
+        b.setSmallIcon(android.R.drawable.stat_notify_error)
+                .setContentTitle("Connected but no internet?")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true);
+        nm.notify(2, b.build());
     }
 
     private void fail(String msg) {
@@ -361,6 +389,7 @@ public class ShareService extends Service {
         state = "off";
         clients = 0;
         handler.removeCallbacksAndMessages(null);
+        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(2);
         close(http);
         close(socks);
         if (pool != null) pool.shutdownNow();

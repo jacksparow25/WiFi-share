@@ -79,7 +79,7 @@ public class WifiSharePlugin extends Plugin {
             }
         }
         Intent i = new Intent(c, ShareService.class)
-                .putExtra("name", call.getString("name", "ShipShare"))
+                .putExtra("name", call.getString("name", "WiFiShare"))
                 .putExtra("pass", call.getString("pass", "12345678"))
                 .putExtra("only24", call.getBoolean("only24", true));
         try {

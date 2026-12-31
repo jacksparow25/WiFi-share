@@ -74,6 +74,13 @@ final class Guard {
 
     static void newSession() { devices.clear(); }
 
+    /** How many devices have actually moved data. */
+    static int working() {
+        int n = 0;
+        for (Dev d : devices.values()) if (d.used.get() > 0) n++;
+        return n;
+    }
+
     private static boolean over(Dev d) {
         return (devMB > 0 && d.used.get() >= devMB * 1048576L)
                 || (totalMB > 0 && ShareService.bytes.get() >= totalMB * 1048576L);
