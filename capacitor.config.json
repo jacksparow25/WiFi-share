@@ -1,6 +1,6 @@
 {
   "appId": "com.app.shipshare",
-  "appName": "ShipShare",
+  "appName": "WiFi share",
   "webDir": "www",
   "backgroundColor": "#0f1417",
   "server": {

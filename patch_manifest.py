@@ -3,7 +3,7 @@ s = open(p).read()
 
 perms = ['INTERNET', 'ACCESS_NETWORK_STATE', 'CHANGE_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'CHANGE_WIFI_STATE',
          'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'WAKE_LOCK', 'FOREGROUND_SERVICE',
-         'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'POST_NOTIFICATIONS']
+         'FOREGROUND_SERVICE_CONNECTED_DEVICE', 'POST_NOTIFICATIONS', 'REQUEST_INSTALL_PACKAGES']
 add = ''.join(f'    <uses-permission android:name="android.permission.{n}" />\n'
               for n in perms if f'android.permission.{n}"' not in s)
 add += '    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />\n'

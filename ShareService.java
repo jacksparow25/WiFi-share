@@ -78,6 +78,8 @@ public class ShareService extends Service {
         pass = "";
         clients = 0;
         bytes.set(0);
+        Guard.load(this);
+        Guard.newSession();
         try {
             foreground();
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -167,7 +169,8 @@ public class ShareService extends Service {
                 try {
                     Socket c = server.accept();
                     // Only devices on our own hotspot. Never serve the ship network.
-                    if (!c.getInetAddress().getHostAddress().startsWith(SUBNET)) {
+                    String ip = c.getInetAddress().getHostAddress();
+                    if (!ip.startsWith(SUBNET) || !Guard.admit(ip)) {
                         close(c);
                         continue;
                     }
@@ -268,9 +271,10 @@ public class ShareService extends Service {
 
     private void relay(Socket c, InputStream cin, Socket s) throws Exception {
         c.setKeepAlive(true);
+        final String ip = c.getInetAddress().getHostAddress();
         Thread up = new Thread(() -> {
             try {
-                copy(cin, s.getOutputStream());
+                copy(cin, s.getOutputStream(), ip);
                 s.shutdownOutput();
             } catch (Exception e) {
                 close(s);
@@ -279,7 +283,7 @@ public class ShareService extends Service {
         });
         up.start();
         try {
-            copy(s.getInputStream(), c.getOutputStream());
+            copy(s.getInputStream(), c.getOutputStream(), ip);
         } finally {
             close(c);
             close(s);
@@ -287,10 +291,11 @@ public class ShareService extends Service {
         }
     }
 
-    private static void copy(InputStream in, OutputStream out) throws IOException {
+    private static void copy(InputStream in, OutputStream out, String ip) throws IOException {
         byte[] buf = new byte[32768];
         int n;
         while ((n = in.read(buf)) != -1) {
+            if (!Guard.pass(ip, n)) throw new IOException("cut off");
             out.write(buf, 0, n);
             out.flush();
             bytes.addAndGet(n);
@@ -340,7 +345,7 @@ public class ShareService extends Service {
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ShareService.class).setAction(STOP), f);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "share") : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("ShipShare is on")
+                .setContentTitle("WiFi share is on")
                 .setContentText("Sharing your Wi-Fi")
                 .setContentIntent(open)
                 .setOngoing(true)

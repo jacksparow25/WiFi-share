@@ -21,6 +21,15 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
+import org.json.JSONException;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @CapacitorPlugin(name = "WifiShare", permissions = {
         @Permission(alias = "nearby", strings = {"android.permission.NEARBY_WIFI_DEVICES"}),
@@ -44,7 +53,7 @@ public class WifiSharePlugin extends Plugin {
     @PermissionCallback
     private void permDone(PluginCall call) {
         if (getPermissionState(need()) == PermissionState.GRANTED) begin(call);
-        else call.reject("Permission needed. Phone Settings > Apps > ShipShare > Permissions.");
+        else call.reject("Permission needed. Phone Settings > Apps > WiFi share > Permissions.");
     }
 
     private void begin(PluginCall call) {
@@ -102,7 +111,62 @@ public class WifiSharePlugin extends Plugin {
         o.put("host", ShareService.HOST);
         o.put("port", ShareService.HTTP_PORT);
         o.put("socks", ShareService.SOCKS_PORT);
+        try {
+            Guard.load(getContext());
+            o.put("guard", Guard.snapshot());
+            o.put("apk", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName);
+        } catch (JSONException | android.content.pm.PackageManager.NameNotFoundException ignored) { }
         call.resolve(o);
+    }
+
+    @PluginMethod
+    public void rules(PluginCall call) {
+        Guard.load(getContext());
+        Guard.rules(getContext(), call.getBoolean("approve", false), call.getInt("maxDev", 0),
+                call.getInt("devMB", 0), call.getInt("totalMB", 0), call.getInt("kbps", 0));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void device(PluginCall call) {
+        Guard.load(getContext());
+        Guard.action(getContext(), call.getString("ip", ""), call.getString("do", ""));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void installApk(PluginCall call) {
+        final String url = call.getString("url", "");
+        if (!Installer.allowed(getContext())) {
+            call.reject("Allow installs from WiFi share, then tap again.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                Installer.run(getContext(), url, pc -> notifyListeners("apk", new JSObject().put("percent", pc)));
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Download failed: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void qr(PluginCall call) {
+        try {
+            Map<EncodeHintType, Object> hints = new HashMap<>();
+            hints.put(EncodeHintType.MARGIN, 3);
+            BitMatrix m = new QRCodeWriter().encode(call.getString("text", ""), BarcodeFormat.QR_CODE, 0, 0, hints);
+            StringBuilder bits = new StringBuilder();
+            for (int y = 0; y < m.getHeight(); y++)
+                for (int x = 0; x < m.getWidth(); x++) bits.append(m.get(x, y) ? '1' : '0');
+            JSObject o = new JSObject();
+            o.put("size", m.getWidth());
+            o.put("bits", bits.toString());
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject("QR failed: " + e.getMessage());
+        }
     }
 
     @PluginMethod
@@ -111,7 +175,7 @@ public class WifiSharePlugin extends Plugin {
             getActivity().startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             call.resolve();
         } catch (Exception e) {
-            call.reject("Open Settings > Apps > ShipShare > Battery > Unrestricted.");
+            call.reject("Open Settings > Apps > WiFi share > Battery > Unrestricted.");
         }
     }
 }
