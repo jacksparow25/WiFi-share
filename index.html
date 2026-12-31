@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ShipShare</title>
+<title>WiFi share</title>
 <script src="app-config.js"></script>
 <script src="capacitor-bridge.js"></script>
 <style>
@@ -38,11 +38,14 @@ label{font-size:14px;color:var(--mut)}
 #updBarWrap{height:8px;background:var(--line);border-radius:8px;margin:10px 0;overflow:hidden}
 #updBar{height:100%;width:0;background:var(--acc);transition:width .2s}
 #updCard button{margin:8px 8px 0 0}
+#qrBox{text-align:center;margin-bottom:12px}#qr{width:220px;max-width:100%;border-radius:var(--r);image-rendering:pixelated}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:4px 16px 24px}
+.row button{flex:none}
 .hidden{display:none !important}
 </style>
 </head>
 <body>
-<header><h1>ShipShare</h1><button id="settingsBtn">Settings</button></header>
+<header><h1>WiFi share</h1><button id="settingsBtn">Settings</button></header>
 
 <main id="homeScreen">
   <section class="card hero">
@@ -59,12 +62,28 @@ label{font-size:14px;color:var(--mut)}
 
   <section class="card hidden" id="info">
     <h2>Enter these on the inside phone</h2>
+    <div id="qrBox" class="hidden"><canvas id="qr" role="img" aria-label="QR code to join this Wi-Fi"></canvas><div class="mut">Scan with the inside phone camera to join. Set the proxy once.</div></div>
     <div class="row"><div><small>Wi-Fi name</small><b id="vSsid"></b></div><button data-copy="vSsid">Copy</button></div>
     <div class="row"><div><small>Password</small><b id="vPass"></b></div><button data-copy="vPass">Copy</button></div>
     <div class="row"><div><small>Proxy host name</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
     <div class="row"><div><small>Proxy port</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
     <div class="mut">SOCKS5 apps: same host, port 1080.</div>
   </section>
+
+  <section class="card">
+    <h2>Connected devices</h2>
+    <div id="devList" class="mut">None yet.</div>
+  </section>
+
+  <details class="card">
+    <summary>Security and limits</summary>
+    <label class="check"><input type="checkbox" id="gApprove"> Ask me before a new device gets internet</label>
+    <label for="gMax">Most devices at once</label><input id="gMax" type="number" min="0" inputmode="numeric">
+    <label for="gDev">Data per device (MB)</label><input id="gDev" type="number" min="0" inputmode="numeric">
+    <label for="gTotal">Total data per session (MB)</label><input id="gTotal" type="number" min="0" inputmode="numeric">
+    <label for="gSpeed">Speed per device (KB/s)</label><input id="gSpeed" type="number" min="0" inputmode="numeric">
+    <p class="mut">0 means no limit. Blocking uses the device's IP address, which can change. For strongest control turn on "Ask me", or change the password.</p>
+  </details>
 
   <details class="card">
     <summary>Inside phone setup (once)</summary>
@@ -95,7 +114,7 @@ label{font-size:14px;color:var(--mut)}
     <select id="theme" aria-label="Theme"><option value="auto">Follow phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <h2>Keep running with screen off</h2>
     <button id="battBtn">Battery settings</button>
-    <p class="mut">Set ShipShare to Unrestricted / Not optimised.</p>
+    <p class="mut">Set WiFi share to Unrestricted / Not optimised.</p>
   </section>
   <section class="card" id="updCard">
     <h2>App updates</h2>
@@ -103,10 +122,13 @@ label{font-size:14px;color:var(--mut)}
     <div id="updMsg" class="mut"></div>
     <div id="updBarWrap" class="hidden"><div id="updBar"></div></div>
     <button id="updCheckBtn">Check for updates</button>
+    <button id="apkBtn">Install latest APK</button>
+    <div class="mut" id="apkMsg" aria-live="polite"></div>
     <button id="updInstallBtn" class="pri hidden">Install update</button>
     <label class="check"><input type="checkbox" id="updAuto"> Check automatically</label>
     <details><summary>Update link (advanced)</summary><input id="updUrl" type="url" aria-label="Update link"></details>
   </section>
+  <footer>Created by sivasarathi</footer>
 </main>
 
 <script>
@@ -135,13 +157,38 @@ $('settingsBackBtn').onclick=function(){screen(false);$('settingsBtn').focus()};
 window.appGoSettings=function(){screen(true)};
 
 var state='off';
+var qrText='';
+function qr(s){var e=function(v){return String(v).replace(/([\\;,:"])/g,'\\$1')},t='WIFI:T:WPA;S:'+e(s.ssid)+';P:'+e(s.pass)+';;';if(t===qrText)return;qrText=t;
+  P.qr({text:t}).then(function(r){var c=$('qr'),k=8,n=r.size;c.width=c.height=n*k;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,n*k,n*k);x.fillStyle='#000';for(var i=0;i<n*n;i++)if(r.bits[i]==='1')x.fillRect(i%n*k,Math.floor(i/n)*k,k,k);$('qrBox').classList.remove('hidden')}).catch(function(){qrText=''})}
+var LBL={allowed:'Allowed',blocked:'Blocked',waiting:'Waiting for you',limit:'Data limit reached',full:'Device limit reached'},devKey='',loaded=false;
+function el(t,x){var e=document.createElement(t);if(x)e.textContent=x;return e}
+function guard(g){if(!g)return;
+  if(!loaded){loaded=true;$('gApprove').checked=g.approve;$('gMax').value=g.maxDev;$('gDev').value=g.devMB;$('gTotal').value=g.totalMB;$('gSpeed').value=g.kbps}
+  var list=g.list.sort(function(a,b){return a.ip<b.ip?-1:1}),key=JSON.stringify(list.map(function(d){return[d.ip,d.state]}));
+  if(key!==devKey){devKey=key;var box=$('devList');box.textContent=list.length?'':'None yet.';
+    list.forEach(function(d){var row=el('div'),info=el('div'),s=el('small');row.className='row';info.appendChild(el('b',d.ip));s.dataset.ip=d.ip;info.appendChild(s);row.appendChild(info);
+      var acts=d.state==='blocked'?[['Unblock','forget']]:d.state==='allowed'?[['Block','block']]:d.state==='limit'?[['Block','block']]:[['Allow','allow'],['Block','block']];
+      acts.forEach(function(a){var b=el('button',a[0]);b.onclick=function(){P.device({ip:d.ip,'do':a[1]}).then(poll).catch(fail)};row.appendChild(b)});box.appendChild(row)})}
+  list.forEach(function(d){var s=$('devList').querySelector('[data-ip="'+d.ip+'"]');if(s)s.textContent=LBL[d.state]+' · '+(d.bytes/1048576).toFixed(1)+' MB'})}
+function rules(){var n=function(i){return Math.max(0,parseInt($(i).value,10)||0)};if(P)P.rules({approve:$('gApprove').checked,maxDev:n('gMax'),devMB:n('gDev'),totalMB:n('gTotal'),kbps:n('gSpeed')}).then(poll).catch(fail)}
+['gApprove','gMax','gDev','gTotal','gSpeed'].forEach(function(i){$(i).onchange=rules});
+function vn(v){return String(v||'0').split('.').reduce(function(t,x){return t*1000+(parseInt(x,10)||0)},0)}
+$('apkBtn').onclick=function(){if(!P){$('apkMsg').textContent='Works only in the installed app.';return}
+  var u=(window.APP_CONFIG||{}).updateUrl||'',m=/^(https:\/\/github\.com\/[^\/]+\/([^\/]+)\/releases\/latest\/download\/)/.exec(u);
+  if(!m){$('apkMsg').textContent='No update link in this build.';return}
+  var b=this;b.disabled=true;$('apkMsg').textContent='Downloading…';
+  P.installApk({url:m[1]+m[2]+'.apk'}).then(function(){$('apkMsg').textContent='Tap Install on the Android screen.'}).catch(function(e){$('apkMsg').textContent=(e&&e.message)||String(e)}).then(function(){b.disabled=false})};
+if(P)P.addListener('apk',function(e){$('apkMsg').textContent='Downloading… '+e.percent+'%'});
 function show(s){
+  guard(s.guard);
+  if(s.apk&&vn((window.APP_CONFIG||{}).version)>vn(s.apk)&&!$('apkBtn').classList.contains('pri')){$('apkBtn').classList.add('pri');$('apkMsg').textContent='Tap Install latest APK to finish this update.'}
   state=s.state;var on=state==='on';
   $('power').textContent=state==='off'?'Start':'Stop';$('power').classList.toggle('on',on);
   $('state').textContent=on?'Sharing':state==='starting'?'Starting…':'Off';
-  $('hint').textContent=on&&!s.wifi?'Ship Wi-Fi is not connected. This phone may use mobile data.':'Use this on the outside phone.';
+  var wait=((s.guard||{}).list||[]).filter(function(d){return d.state==='waiting'}).length;
+  $('hint').textContent=wait?wait+' device(s) waiting for you to allow.':on&&!s.wifi?'Ship Wi-Fi is not connected. This phone may use mobile data.':'Use this on the outside phone.';
   $('info').classList.toggle('hidden',!on);
-  if(on){$('vSsid').textContent=s.ssid;$('vPass').textContent=s.pass;$('vHost').textContent=s.host;$('vPort').textContent=s.port}
+  if(on){$('vSsid').textContent=s.ssid;$('vPass').textContent=s.pass;$('vHost').textContent=s.host;$('vPort').textContent=s.port;qr(s)}
   $('sWifi').textContent=s.wifi?'Yes':'No';$('sDev').textContent=s.clients||0;
   var mb=(s.bytes||0)/1048576;$('sData').textContent=mb>=1024?(mb/1024).toFixed(2)+' GB':mb.toFixed(1)+' MB';
   if(s.error)$('err').textContent=s.error;
@@ -226,5 +273,6 @@ poll();setInterval(poll,2000);
   window.aiboxHead={check:function(){check(true)},more:more};
   function start(){loadCat();setTimeout(check,2500);document.addEventListener('visibilitychange',function(){if(!document.hidden)check()})}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()
-})();</script></body>
+})();</script>
+</body>
 </html>
