@@ -65,7 +65,7 @@ h1{font-size:24px;letter-spacing:-.5px}
 </style>
 </head>
 <body>
-<header><h1>WiFi share</h1><button id="settingsBtn">Settings</button></header>
+<header><div><h1>WiFi share</h1><div class="mut" id="appVer"></div></div><button id="settingsBtn">Settings</button></header>
 
 <main id="homeScreen">
   <div class="seg hidden">
@@ -250,6 +250,7 @@ $('settingsBackBtn').onclick=function(){screen(false);$('settingsBtn').focus()};
 window.appGoSettings=function(){screen(true)};
 
 var state='off';
+$('appVer').textContent=(window.APP_CONFIG||{}).version?'Version '+window.APP_CONFIG.version:'';
 function mode(rx){$('rxPane').classList.add('hidden');$('sharePane').classList.toggle('hidden',rx);
   [['modeShare',!rx],['modeRx',rx]].forEach(function(m){$(m[0]).classList.toggle('pri',m[1]);$(m[0]).setAttribute('aria-pressed',String(m[1]))});set('mode',rx?'rx':'share')}
 $('modeShare').onclick=function(){mode(false)};$('modeRx').onclick=function(){mode(true)};mode(false);
@@ -466,7 +467,8 @@ poll();setInterval(poll,2000);
 <!--AIBOX-NOTE next | done: connected pop-up and live speed | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: more pop-ups, log in Settings, no-internet notification | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: Ship wording removed, new look, session timer | pending: file transfer, Bluetooth transfer -->
-<!--AIBOX-TEST while sharing, change the password and tap outside the box, see Updated -->
-<!--AIBOX-TEST look at the list, QR and picture steps, see the new password -->
-<!--AIBOX-TEST scan the new QR on the other phone, see it join -->
 <!--AIBOX-NOTE next | done: name or password change restarts sharing so all places match | pending: file transfer, Bluetooth transfer -->
+<!--AIBOX-TEST open the app, see the version under WiFi share -->
+<!--AIBOX-TEST compare with Settings, see the same number -->
+<!--AIBOX-TEST build a newer version and install, see the number change -->
+<!--AIBOX-NOTE next | done: version shown under the heading | pending: file transfer, Bluetooth transfer -->
