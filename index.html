@@ -59,7 +59,7 @@ dialog button{width:100%;margin-top:8px}
 <header><h1>WiFi share</h1><button id="settingsBtn">Settings</button></header>
 
 <main id="homeScreen">
-  <div class="seg">
+  <div class="seg hidden">
     <button id="modeShare" class="pri" aria-pressed="true">Share</button>
     <button id="modeRx" aria-pressed="false">Receive</button>
   </div>
@@ -85,9 +85,31 @@ dialog button{width:100%;margin-top:8px}
     <div class="row"><div><small>4. IP address (put in “Host Name” box)</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
     <div class="row"><div><small>5. Port, then Save</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
     <div class="mut">SOCKS5 apps: same host, port 1080.</div>
-    <button id="altBtn">Not working? Try another way</button>
+    <button id="altBtn">Not working? Show the steps</button>
   </section>
 
+  <div id="rxPane">
+    <section class="card">
+      <div class="mut">On the other phone:</div>
+      <h2 id="rxTitle" aria-live="polite"></h2>
+      <div id="rxPic" aria-hidden="true"></div>
+      <div class="rxStep">
+        <div>Open <b>Settings</b>, then <b>Wi-Fi</b>, and tap the <b>DIRECT-…</b> name. Already joined? Tap the arrow or gear beside it.</div>
+        <button id="rxWifiBtn" class="pri hidden">Open Wi-Fi settings</button>
+        <div class="err" id="rxWifiMsg" role="alert"></div>
+      </div>
+      <div class="rxStep hidden">Type the <b>Password</b> shown in the picture.</div>
+      <div class="rxStep hidden">Tap <b>Proxy</b> and change None to <b>Manual</b>. Not there? Open Advanced or View more.</div>
+      <div class="rxStep hidden">Type this IP address in the box called <b>Host Name</b>. The grey text there is only a sample.
+        <div class="row"><div><small>IP address</small><b id="rxHost">192.168.49.1</b></div><button class="hidden" data-copy="rxHost">Copy</button></div></div>
+      <div class="rxStep hidden">Enter this in <b>Port</b>.
+        <div class="row"><div><small>Port</small><b id="rxPort">8282</b></div><button class="hidden" data-copy="rxPort">Copy</button></div></div>
+      <div class="rxStep hidden">Tap <b>Save</b>. If it says No internet, choose <b>Keep connection</b>. Then open any website.
+        <button id="rxCheckBtn" class="pri hidden">Check internet</button>
+        <div id="rxMsg" class="mut" aria-live="polite"></div></div>
+      <div class="nav"><button id="rxBack">Back</button><button id="rxNext">Next</button></div>
+    </section>
+  </div>
   <section class="card">
     <h2>Connected devices</h2>
     <div id="devList" class="mut">None yet.</div>
@@ -112,27 +134,6 @@ dialog button{width:100%;margin-top:8px}
   </details>
   </div>
 
-  <div id="rxPane" class="hidden">
-    <section class="card">
-      <h2 id="rxTitle" aria-live="polite"></h2>
-      <div id="rxPic" aria-hidden="true"></div>
-      <div class="rxStep">
-        <div>Tap <b>Open Wi-Fi settings</b>, then tap <b>DIRECT-…</b> (the name on the sharing phone). Already joined? Tap the arrow or gear beside it.</div>
-        <button id="rxWifiBtn" class="pri">Open Wi-Fi settings</button>
-        <div class="err" id="rxWifiMsg" role="alert"></div>
-      </div>
-      <div class="rxStep hidden">Type the <b>Password</b> shown on the sharing phone.</div>
-      <div class="rxStep hidden">Tap <b>Proxy</b> and change None to <b>Manual</b>. Not there? Open Advanced or View more.</div>
-      <div class="rxStep hidden">Type this IP address in the box called <b>Host Name</b>. The grey text there is only a sample.
-        <div class="row"><div><small>IP address</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div></div>
-      <div class="rxStep hidden">Enter this in <b>Port</b>.
-        <div class="row"><div><small>Port</small><b id="rxPort">8282</b></div><button data-copy="rxPort">Copy</button></div></div>
-      <div class="rxStep hidden">Tap <b>Save</b>. If it says No internet, choose <b>Keep connection</b>. Turn mobile data off, then check.
-        <button id="rxCheckBtn" class="pri">Check internet</button>
-        <div id="rxMsg" class="mut" aria-live="polite"></div></div>
-      <div class="nav"><button id="rxBack">Back</button><button id="rxNext">Next</button></div>
-    </section>
-  </div>
 </main>
 
 <main id="settingsScreen" class="hidden">
@@ -160,7 +161,7 @@ dialog button{width:100%;margin-top:8px}
     <h2>Try another way</h2>
     <label class="check"><input type="checkbox" id="altOn"> Ask when a phone gets no internet</label>
     <label for="altSec">Wait before asking</label>
-    <select id="altSec"><option value="30">30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option></select>
+    <select id="altSec"><option value="5">5 seconds</option><option value="30">30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option></select>
   </section>
   <section class="card" id="updCard">
     <h2>App updates</h2>
@@ -179,8 +180,9 @@ dialog button{width:100%;margin-top:8px}
 
 <dialog id="altDlg" aria-labelledby="altTitle">
   <h2 id="altTitle">Try another way?</h2>
-  <div class="mut">A phone joined but is not using the internet.</div>
-  <button id="altYes" class="pri">Try another way</button>
+  <div class="mut">A phone joined <b id="altSsid"></b> but is not using the internet. On that phone, open this Wi-Fi’s settings and set:</div>
+  <p>Proxy: <b>Manual</b><br>IP address (Host Name box): <b>192.168.49.1</b><br>Port: <b>8282</b><br>then tap <b>Save</b>.</p>
+  <button id="altYes" class="pri">Show the steps</button>
   <button id="altNo">Not now</button>
 </dialog>
 <dialog id="altHelp" aria-labelledby="altHelpTitle">
@@ -221,29 +223,35 @@ $('settingsBackBtn').onclick=function(){screen(false);$('settingsBtn').focus()};
 window.appGoSettings=function(){screen(true)};
 
 var state='off';
-function mode(rx){$('rxPane').classList.toggle('hidden',!rx);$('sharePane').classList.toggle('hidden',rx);
+function mode(rx){$('rxPane').classList.add('hidden');$('sharePane').classList.toggle('hidden',rx);
   [['modeShare',!rx],['modeRx',rx]].forEach(function(m){$(m[0]).classList.toggle('pri',m[1]);$(m[0]).setAttribute('aria-pressed',String(m[1]))});set('mode',rx?'rx':'share')}
-$('modeShare').onclick=function(){mode(false)};$('modeRx').onclick=function(){mode(true)};mode(get('mode','share')==='rx');
+$('modeShare').onclick=function(){mode(false)};$('modeRx').onclick=function(){mode(true)};mode(false);
 var altSince=0,altAsked=false;
-$('altOn').checked=get('altOn','1')==='1';$('altSec').value=get('altSec','30');
+$('altOn').checked=get('altOn','1')==='1';$('altSec').value=get('altSec','5');
 $('altOn').onchange=function(){set('altOn',this.checked?'1':'0');altSince=0};$('altSec').onchange=function(){set('altSec',this.value)};
 function altWatch(s,on){
   if(!on){altSince=0;altAsked=false;return}
   if(!$('altOn').checked||!(s.clients>((s.guard||{}).list||[]).length)){altSince=0;return}
   if(!altSince)altSince=Date.now();
-  if(!altAsked&&Date.now()-altSince>=Number($('altSec').value)*1000&&!document.querySelector('dialog[open]')){altAsked=true;$('altDlg').showModal()}}
-function altOpen(){if($('altDlg').open)$('altDlg').close();$('altHelp').showModal()}
+  if(!altAsked&&Date.now()-altSince>=Number($('altSec').value)*1000&&!document.querySelector('dialog[open]')){altAsked=true;$('altSsid').textContent=s.ssid;$('altDlg').showModal()}}
+function altOpen(){if($('altDlg').open)$('altDlg').close();rxN=Number($('sDev').textContent)>0?2:0;rxShow();$('rxPane').scrollIntoView({behavior:'smooth'})}
 $('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
   var no=function(e){$('sendMsg').textContent=(e&&e.message)||'Install the new APK first.'};
   if(!P){no({message:'Works only in the installed app.'});return}P.shareApk().catch(no)};
 $('altBtn').onclick=altOpen;$('altYes').onclick=altOpen;
-$('altNo').onclick=function(){$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
+$('altNo').onclick=function(){altAsked=false;altSince=0;$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
 var rxN=0;
 var RXT=['Join the Wi-Fi','Enter the password','Set Proxy to Manual','Enter the IP address','Enter the Port','Save and check'];
-var RXR=[['Wi-Fi',''],['DIRECT-SS-ShipShare','›']],RXF=[['Cancel    Connect','Save'],['Password','••••••••'],['Proxy','Manual ⇕'],['Host Name','192.168.49.1'],['Port','8282'],['IP settings','DHCP (leave)']];
-var RXH=[1,1,2,3,4,0];
-function rxShow(){var box=$('rxPic');box.textContent='';
-  (rxN?RXF:RXR).forEach(function(r,i){var d=el('div');d.appendChild(el('span',r[0]));d.appendChild(el('span',rxN===2&&i>2&&i<5?'':r[1]));d.className=(i===RXH[rxN]?'on':i===0?'head':'');box.appendChild(d)});
+var rxKey='';
+function rxShow(){var ssid=$('vSsid').textContent||'DIRECT-SS-ShipShare',pass=$('vPass').textContent||'••••••••',key=rxN+ssid+pass;
+  if(key!==rxKey){rxKey=key;var box=$('rxPic');box.textContent='';
+    var line=function(c,a,b){var d=el('div');d.className=c;d.appendChild(el('span',a));if(b)d.appendChild(el('span',b));box.appendChild(d)},on=function(n){return rxN===n?' on':''};
+    if(!rxN){line('head','Wi-Fi');line('on',ssid,'🔒')}
+    else{line('head'+on(5),'Cancel   Connect to “'+ssid.slice(0,11)+'…”','Save');
+      line(on(1),rxN>1?'••••••••':rxN===1?pass:'Password');line('head','Advanced settings');
+      line(on(2),'Proxy',rxN>2?'Manual ⇕':'None ⇕');
+      if(rxN>2){line(on(3),'Host Name',rxN>2?'192.168.49.1':'');line(on(4),'Port',rxN>3?'8282':'')}
+      line('','IP settings','DHCP ⇕');line('','Privacy','Use random MAC address ⇕');line('','Metered','Detect automatically ⇕')}}
   document.querySelectorAll('.rxStep').forEach(function(s,i){s.classList.toggle('hidden',i!==rxN)});
   $('rxTitle').textContent='Step '+(rxN+1)+' of 6: '+RXT[rxN];$('rxBack').disabled=!rxN;$('rxNext').disabled=rxN===5}
 $('rxBack').onclick=function(){if(rxN){rxN--;rxShow()}};$('rxNext').onclick=function(){if(rxN<5){rxN++;rxShow()}};
@@ -272,6 +280,10 @@ function guard(g){if(!g)return;
 function rules(){var n=function(i){return Math.max(0,parseInt($(i).value,10)||0)};if(P)P.rules({approve:$('gApprove').checked,maxDev:n('gMax'),devMB:n('gDev'),totalMB:n('gTotal'),kbps:n('gSpeed')}).then(poll).catch(fail)}
 ['gApprove','gMax','gDev','gTotal','gSpeed'].forEach(function(i){$(i).onchange=rules});
 function vn(v){return String(v||'0').split('.').reduce(function(t,x){return t*1000+(parseInt(x,10)||0)},0)}
+if(P&&window.MutationObserver)new window.MutationObserver(function(){
+  if($('updMsg').textContent.indexOf('Update failed')!==0)return;
+  $('updMsg').textContent='Quick update failed, so getting the APK instead.';$('updInstallBtn').classList.add('hidden');$('apkBtn').click()
+}).observe($('updMsg'),{childList:true,characterData:true,subtree:true});
 $('apkBtn').onclick=function(){if(!P){$('apkMsg').textContent='Works only in the installed app.';return}
   var u=(window.APP_CONFIG||{}).updateUrl||'',m=/^(https:\/\/github\.com\/[^\/]+\/([^\/]+)\/releases\/latest\/download\/)/.exec(u);
   if(!m){$('apkMsg').textContent='No update link in this build.';return}
@@ -288,7 +300,9 @@ function show(s){
   $('hint').textContent=wait?wait+' device(s) waiting for you to allow.':on&&!s.wifi?'Ship Wi-Fi is not connected. This phone may use mobile data.':'Use this on the outside phone.';
   $('info').classList.toggle('hidden',!on);
   if(on){$('vSsid').textContent=s.ssid;$('vPass').textContent=s.pass;$('vHost').textContent=s.host;$('vPort').textContent=s.port}
+  if(on)qr(s);
   altWatch(s,on);
+  $('rxPane').classList.toggle('hidden',!on);if(on)rxShow();
   $('sWifi').textContent=s.wifi?'Yes':'No';$('sDev').textContent=s.clients||0;
   var mb=(s.bytes||0)/1048576;$('sData').textContent=mb>=1024?(mb/1024).toFixed(2)+' GB':mb.toFixed(1)+' MB';
   if(s.error)$('err').textContent=s.error;
@@ -378,8 +392,12 @@ poll();setInterval(poll,2000);
 </html>
 <!--AIBOX-NOTE next | done: QR hidden, Share and Receive screens, try another way pop-up, manual setup moved to Settings | pending: send app button, Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: Send app button added | pending: Bluetooth transfer -->
-<!--AIBOX-TEST tap Receive, see Step 1 of 6 with a picture -->
-<!--AIBOX-TEST tap Next, see Proxy Manual highlighted -->
-<!--AIBOX-TEST start sharing, see the list numbered 1 to 5 -->
 <!--AIBOX-NOTE next | done: picture steps on Receive, numbered sharing list | pending: Bluetooth transfer -->
 <!--AIBOX-NOTE next | done: Host name now worded as IP address | pending: Bluetooth transfer -->
+<!--AIBOX-NOTE next | done: Receive tab hidden, realistic picture steps on sharing screen | pending: Bluetooth transfer -->
+<!--AIBOX-NOTE next | done: failed Install update now falls back to the APK | pending: find why bundle.zip download fails, Bluetooth transfer -->
+<!--AIBOX-TEST tap Start, see the QR code -->
+<!--AIBOX-TEST scan it and leave proxy off, after 5 seconds see the pop-up -->
+<!--AIBOX-TEST set the proxy, see websites open -->
+<!--AIBOX-NOTE next | done: QR restored, pop-up shows name and proxy values and asks again | pending: Bluetooth transfer -->
+<!--AIBOX-NOTE next | done: pop-up wait is now 5 seconds | pending: Bluetooth transfer -->
