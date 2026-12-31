@@ -82,7 +82,7 @@ dialog button{width:100%;margin-top:8px}
     <div class="row"><div><small>1. Wi-Fi name</small><b id="vSsid"></b></div><button data-copy="vSsid">Copy</button></div>
     <div class="row"><div><small>2. Password</small><b id="vPass"></b></div><button data-copy="vPass">Copy</button></div>
     <div class="row"><div><small>3. Proxy</small><b>Manual</b></div></div>
-    <div class="row"><div><small>4. Host Name</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
+    <div class="row"><div><small>4. IP address (put in “Host Name” box)</small><b id="vHost">192.168.49.1</b></div><button data-copy="vHost">Copy</button></div>
     <div class="row"><div><small>5. Port, then Save</small><b id="vPort">8282</b></div><button data-copy="vPort">Copy</button></div>
     <div class="mut">SOCKS5 apps: same host, port 1080.</div>
     <button id="altBtn">Not working? Try another way</button>
@@ -123,8 +123,8 @@ dialog button{width:100%;margin-top:8px}
       </div>
       <div class="rxStep hidden">Type the <b>Password</b> shown on the sharing phone.</div>
       <div class="rxStep hidden">Tap <b>Proxy</b> and change None to <b>Manual</b>. Not there? Open Advanced or View more.</div>
-      <div class="rxStep hidden">Enter this in <b>Host Name</b>. The grey text there is only a sample.
-        <div class="row"><div><small>Host name</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div></div>
+      <div class="rxStep hidden">Type this IP address in the box called <b>Host Name</b>. The grey text there is only a sample.
+        <div class="row"><div><small>IP address</small><b id="rxHost">192.168.49.1</b></div><button data-copy="rxHost">Copy</button></div></div>
       <div class="rxStep hidden">Enter this in <b>Port</b>.
         <div class="row"><div><small>Port</small><b id="rxPort">8282</b></div><button data-copy="rxPort">Copy</button></div></div>
       <div class="rxStep hidden">Tap <b>Save</b>. If it says No internet, choose <b>Keep connection</b>. Turn mobile data off, then check.
@@ -239,7 +239,7 @@ $('sendApkBtn').onclick=function(){$('sendMsg').textContent='';
 $('altBtn').onclick=altOpen;$('altYes').onclick=altOpen;
 $('altNo').onclick=function(){$('altDlg').close()};$('altDone').onclick=function(){$('altHelp').close()};
 var rxN=0;
-var RXT=['Join the Wi-Fi','Enter the password','Set Proxy to Manual','Enter the Host Name','Enter the Port','Save and check'];
+var RXT=['Join the Wi-Fi','Enter the password','Set Proxy to Manual','Enter the IP address','Enter the Port','Save and check'];
 var RXR=[['Wi-Fi',''],['DIRECT-SS-ShipShare','›']],RXF=[['Cancel    Connect','Save'],['Password','••••••••'],['Proxy','Manual ⇕'],['Host Name','192.168.49.1'],['Port','8282'],['IP settings','DHCP (leave)']];
 var RXH=[1,1,2,3,4,0];
 function rxShow(){var box=$('rxPic');box.textContent='';
@@ -382,3 +382,4 @@ poll();setInterval(poll,2000);
 <!--AIBOX-TEST tap Next, see Proxy Manual highlighted -->
 <!--AIBOX-TEST start sharing, see the list numbered 1 to 5 -->
 <!--AIBOX-NOTE next | done: picture steps on Receive, numbered sharing list | pending: Bluetooth transfer -->
+<!--AIBOX-NOTE next | done: Host name now worded as IP address | pending: Bluetooth transfer -->
